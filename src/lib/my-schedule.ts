@@ -16,11 +16,30 @@ export function resourceLabel(
   return r?.name || "Facility";
 }
 
+/**
+ * Extract a team / age-band label from schedule email row notes.
+ * Handles legacy booking notes, auto-backfill notes, and composed
+ * "Title · team" strings from emailMySchedule.
+ */
 export function teamFromNotes(notes: string | null): string | null {
   if (!notes) return null;
-  const m = notes.match(/^(?:Jan weekly|Gym weekly|T3)\s*·\s*(.+)$/i);
-  if (m) return m[1].trim();
-  return notes.trim() || null;
+  const trimmed = notes.trim();
+  if (!trimmed) return null;
+
+  const legacy = trimmed.match(/^(?:Jan weekly|Gym weekly|T3)\s*·\s*(.+)$/i);
+  if (legacy) return legacy[1].trim();
+
+  const auto = trimmed.match(
+    /^auto-backfill\s*·\s*(?:Jan weekly|Gym weekly|T3|Shoremen|ShoreGals)(?:\s*·\s*HS Aux)?\s*·\s*(.+)$/i
+  );
+  if (auto) return auto[1].trim();
+
+  const titled = trimmed.match(
+    /^(?:Batting cages|Gym|T3|Train with the Shoremen|Train with the ShoreGals)\s*·\s*(.+)$/i
+  );
+  if (titled) return titled[1].trim();
+
+  return trimmed;
 }
 
 export function formatBookingLine(
@@ -81,7 +100,9 @@ export function buildScheduleIcs(
       `DTSTART:${toIcsUtc(b.starts_at)}`,
       `DTEND:${toIcsUtc(b.ends_at)}`,
       `SUMMARY:${icsEscape(summary)}`,
-      `DESCRIPTION:${icsEscape(`ALTBSA Anchor · ${place}`)}`,
+      `DESCRIPTION:${icsEscape(
+        team ? `ALTBSA · ${place} · ${team}` : `ALTBSA · ${place}`
+      )}`,
       "END:VEVENT"
     );
   }
