@@ -20,16 +20,32 @@ function downloadBase64File(
   URL.revokeObjectURL(url);
 }
 
-export function EmailMyScheduleButton() {
+type Props = {
+  /** When set, email only this team's sessions (preferred for multi-team coaches). */
+  teamId?: string | null;
+  /** Disable when a multi-team coach hasn't picked a team yet. */
+  requireTeam?: boolean;
+};
+
+export function EmailMyScheduleButton({
+  teamId = null,
+  requireTeam = false,
+}: Props) {
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const blocked = requireTeam && !teamId;
+
   function onClick() {
     setStatus(null);
     setError(null);
+    if (blocked) {
+      setError("Select a team first, then email that team’s schedule.");
+      return;
+    }
     startTransition(async () => {
-      const result = await emailMySchedule();
+      const result = await emailMySchedule(teamId || undefined);
       if (!result.ok) {
         setError(result.error);
         return;
@@ -59,7 +75,7 @@ export function EmailMyScheduleButton() {
       <button
         type="button"
         onClick={onClick}
-        disabled={pending}
+        disabled={pending || blocked}
         className="rounded border border-[var(--maroon)] bg-[var(--maroon)] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60"
       >
         {pending ? "Preparing…" : "Email my schedule"}

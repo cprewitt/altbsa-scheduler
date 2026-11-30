@@ -6,6 +6,7 @@ import { createBooking, cancelBooking } from "@/actions/bookings";
 import { createBlock, deleteBlock } from "@/actions/blocks";
 import { leaveEventTeam } from "@/actions/schedule-events";
 import { BookSlotDialog } from "@/components/BookSlotDialog";
+import { EmailMyScheduleButton } from "@/components/EmailMyScheduleButton";
 import {
   DEFAULT_EVENT_TITLE,
   LOCATION_CHIP_CLASS,
@@ -360,6 +361,13 @@ export function UnifiedSchedule({
           >
             Book or block
           </button>
+        )}
+
+        {!isAdminMode && myTeams.length > 0 && (
+          <EmailMyScheduleButton
+            teamId={focusTeamId}
+            requireTeam={showTeamPicker}
+          />
         )}
 
         {(showTeamPicker || layout === "list") && myTeams.length > 0 && (

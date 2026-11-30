@@ -41,11 +41,12 @@ function eventsToRows(events: ScheduleEvent[]): ScheduleBookingRow[] {
       ? ev.resources[0]
       : ev.resources;
     const teams = teamsOf(ev);
+    // Team / age-band only — place comes from resources (or title fallback).
     return {
       id: ev.id,
       starts_at: ev.starts_at,
       ends_at: ev.ends_at,
-      notes: `${ev.title} · ${teamNamesLabel(teams, ev.notes)}`,
+      notes: teamNamesLabel(teams, ev.notes),
       resources: resources
         ? { name: resources.name, slug: resources.slug }
         : { name: ev.title, slug: "event" },
