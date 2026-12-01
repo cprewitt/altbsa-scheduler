@@ -366,7 +366,7 @@ export function WeekGrid({
       )}
       {pending && <p className="text-sm text-stone-500">Working…</p>}
 
-      <div className="overflow-x-auto rounded border border-stone-200 bg-white">
+      <div className="overflow-x-auto rounded border border-stone-300 bg-white">
         <table className="w-full min-w-[64rem] table-fixed border-collapse text-sm">
           <colgroup>
             <col className="w-14" />
@@ -399,7 +399,7 @@ export function WeekGrid({
             ) : (
               hours.map((hour) => (
                 <tr key={hour}>
-                  <td className="whitespace-nowrap border-b border-stone-100 px-2 py-1 font-semibold">
+                  <td className="whitespace-nowrap border-b border-l border-stone-300 px-2 py-1 font-semibold">
                     {formatHourLabel(hour)}
                   </td>
                   {days.map((day) => {
@@ -407,7 +407,7 @@ export function WeekGrid({
                     return (
                       <td
                         key={`${calendarDateKey(day)}-${hour}`}
-                        className="border-b border-stone-100 p-1 align-top"
+                        className="border-b border-l border-stone-300 p-1 align-top"
                       >
                         <SlotCell
                           cell={cell}
