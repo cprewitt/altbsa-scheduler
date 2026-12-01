@@ -122,6 +122,7 @@ export function UnifiedSchedule({
   const [ageGroup, setAgeGroup] = useState<string>("all");
   const [focusTeamId, setFocusTeamId] = useState<string | null>(autoFocus);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [slotDialogOpen, setSlotDialogOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -179,6 +180,20 @@ export function UnifiedSchedule({
     () => filteredEvents.find((e) => e.id === selectedId) || null,
     [filteredEvents, selectedId]
   );
+  const selectedBlock = useMemo(
+    () => blocks.find((b) => b.id === selectedBlockId) || null,
+    [blocks, selectedBlockId]
+  );
+
+  function openEventDetail(eventId: string) {
+    setSelectedBlockId(null);
+    setSelectedId(eventId);
+  }
+
+  function openBlockDetail(blockId: string) {
+    setSelectedId(null);
+    setSelectedBlockId(blockId);
+  }
 
   const listEvents = useMemo(() => {
     if (!focusTeamId) return [];
@@ -305,7 +320,7 @@ export function UnifiedSchedule({
     return (
       <button
         type="button"
-        onClick={() => setSelectedId(ev.id)}
+        onClick={() => openEventDetail(ev.id)}
         className={`w-full rounded border px-1.5 py-1 text-left text-[11px] leading-snug transition hover:brightness-95 ${
           slug ? LOCATION_CHIP_CLASS[slug] : "border-stone-200 bg-stone-50"
         } ${mine ? "ring-1 ring-[var(--maroon)]" : ""} ${
@@ -499,7 +514,7 @@ export function UnifiedSchedule({
                     <button
                       type="button"
                       className="text-left"
-                      onClick={() => setSelectedId(ev.id)}
+                      onClick={() => openEventDetail(ev.id)}
                     >
                       <div className="font-semibold text-[var(--ink)]">
                         {ev.title}
@@ -614,27 +629,31 @@ export function UnifiedSchedule({
                         className="min-h-[52px] border-b border-l border-stone-300 p-1 align-top"
                       >
                         <div className="flex flex-col gap-1">
-                          {cellBlocks.map((b) => (
-                            <div
-                              key={b.id}
-                              className="rounded border border-stone-400 bg-stone-200 px-1.5 py-1 text-[11px] leading-snug text-stone-800"
-                            >
-                              <div className="font-bold">Blocked</div>
-                              <div className="truncate">
-                                {b.reason || "Unavailable"}
-                              </div>
-                              {isAdminMode && (
-                                <button
-                                  type="button"
-                                  disabled={pending}
-                                  className="mt-0.5 underline disabled:opacity-50"
-                                  onClick={() => run(() => deleteBlock(b.id))}
-                                >
-                                  Remove
-                                </button>
-                              )}
-                            </div>
-                          ))}
+                          {cellBlocks.map((b) => {
+                            const loc =
+                              resources.find((r) => r.id === b.resource_id)
+                                ?.name || "Facility";
+                            return (
+                              <button
+                                key={b.id}
+                                type="button"
+                                onClick={() => openBlockDetail(b.id)}
+                                className={`w-full rounded border border-stone-400 bg-stone-200 px-1.5 py-1 text-left text-[11px] leading-snug text-stone-800 transition hover:brightness-95 ${
+                                  selectedBlockId === b.id
+                                    ? "outline outline-2 outline-stone-600"
+                                    : ""
+                                }`}
+                              >
+                                <div className="font-bold">Blocked</div>
+                                <div className="truncate">
+                                  {b.reason || "Unavailable"}
+                                </div>
+                                <div className="truncate text-[10px] opacity-80">
+                                  {loc}
+                                </div>
+                              </button>
+                            );
+                          })}
                           {cellEvents.map((ev) => (
                             <EventCard key={ev.id} ev={ev} compact />
                           ))}
@@ -662,6 +681,21 @@ export function UnifiedSchedule({
           onLeaveT3={(eventId, teamId) =>
             run(() => leaveEventTeam({ eventId, teamId }))
           }
+        />
+      )}
+
+      {selectedBlock && (
+        <BlockDetailPanel
+          block={selectedBlock}
+          resources={resources}
+          isAdminMode={isAdminMode}
+          pending={pending}
+          onClose={() => setSelectedBlockId(null)}
+          onRemove={() => {
+            const id = selectedBlock.id;
+            setSelectedBlockId(null);
+            run(() => deleteBlock(id));
+          }}
         />
       )}
 
@@ -702,15 +736,104 @@ export function UnifiedSchedule({
       )}
 
       <p className="text-xs text-stone-500">
-        Full calendar shows every team so coaches can trade. Click an event for
-        full details. T3: leave drops only your team. Train with the Shoremen /
-        ShoreGals: age-group sessions stay fixed.
+        Full calendar shows every team so coaches can trade. Click an event or
+        blocked hold for full details. T3: leave drops only your team. Train with
+        the Shoremen / ShoreGals: age-group sessions stay fixed.
         {isAdminMode
           ? " Use Book or block to add a cages/court booking or hold."
           : profile.role === "admin"
             ? " Book and block from Admin."
             : ""}
       </p>
+    </div>
+  );
+}
+
+function BlockDetailPanel({
+  block,
+  resources,
+  isAdminMode,
+  pending,
+  onClose,
+  onRemove,
+}: {
+  block: ResourceBlock;
+  resources: Resource[];
+  isAdminMode: boolean;
+  pending: boolean;
+  onClose: () => void;
+  onRemove: () => void;
+}) {
+  const resource = resources.find((r) => r.id === block.resource_id);
+  const locationName = resource?.name || "Unknown location";
+  const timeLabel = `${formatInTimeZone(
+    new Date(block.starts_at),
+    FACILITY_TZ,
+    "EEE MMM d · h:mm a"
+  )} – ${formatInTimeZone(new Date(block.ends_at), FACILITY_TZ, "h:mm a")} ET`;
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="block-detail-title"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-4 shadow-lg"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h2
+            id="block-detail-title"
+            className="text-lg font-semibold text-[var(--maroon)]"
+          >
+            Blocked hold
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded px-2 py-1 text-sm font-semibold text-stone-500 hover:bg-stone-100"
+          >
+            Close
+          </button>
+        </div>
+        <dl className="mt-3 space-y-2 text-sm">
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+              Reason
+            </dt>
+            <dd className="text-[var(--ink)]">
+              {block.reason?.trim() || "Unavailable"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+              Location
+            </dt>
+            <dd className="text-[var(--ink)]">{locationName}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+              Window
+            </dt>
+            <dd className="text-[var(--ink)]">{timeLabel}</dd>
+          </div>
+        </dl>
+        {isAdminMode && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={pending}
+              className="rounded border border-stone-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+              onClick={onRemove}
+            >
+              Remove hold
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
