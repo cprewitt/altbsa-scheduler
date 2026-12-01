@@ -575,7 +575,7 @@ export function UnifiedSchedule({
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded border border-stone-200 bg-white">
+        <div className="overflow-x-auto rounded border border-stone-300 bg-white">
           {/* table-fixed + equal day cols so Sat is not pushed off-screen by wide cards */}
           <table className="w-full min-w-[64rem] table-fixed border-collapse text-sm">
             <colgroup>
@@ -586,13 +586,13 @@ export function UnifiedSchedule({
             </colgroup>
             <thead>
               <tr className="bg-stone-50 text-[var(--maroon)]">
-                <th className="border-b border-stone-200 px-2 py-2 text-right font-semibold">
+                <th className="border-b border-stone-300 px-2 py-2 text-right font-semibold">
                   Time
                 </th>
                 {days.map((d) => (
                   <th
                     key={calendarDateKey(d)}
-                    className="border-b border-stone-200 px-1 py-2 text-center text-xs font-semibold sm:text-sm"
+                    className="border-b border-stone-300 px-1 py-2 text-center text-xs font-semibold sm:text-sm"
                   >
                     {formatDayHeader(d)}
                   </th>
@@ -602,7 +602,7 @@ export function UnifiedSchedule({
             <tbody>
               {hours.map((hour) => (
                 <tr key={hour}>
-                  <th className="border-b border-stone-100 px-2 py-1 text-right text-xs font-semibold text-stone-500">
+                  <th className="border-b border-stone-300 px-2 py-1 text-right text-xs font-semibold text-stone-500">
                     {formatHourLabel(hour)}
                   </th>
                   {days.map((day) => {
@@ -611,7 +611,7 @@ export function UnifiedSchedule({
                     return (
                       <td
                         key={`${calendarDateKey(day)}-${hour}`}
-                        className="min-h-[52px] border-b border-l border-stone-100 p-1 align-top"
+                        className="min-h-[52px] border-b border-l border-stone-300 p-1 align-top"
                       >
                         <div className="flex flex-col gap-1">
                           {cellBlocks.map((b) => (
